@@ -24,6 +24,7 @@
             color: #333;
         }
 
+        /* --- CONTENEDOR PRINCIPAL (QUIZ) --- */
         .container {
             max-width: 800px;
             margin: 0 auto;
@@ -31,9 +32,27 @@
             padding: 30px;
             border-radius: 8px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: relative; /* Para posicionar el botón de pantalla completa */
         }
 
-        h1 { color: var(--dark-border); text-align: center; }
+        /* Botón Pantalla Completa */
+        .btn-fs {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: 1px solid #ccc;
+            color: #555;
+            padding: 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.2s;
+        }
+        .btn-fs:hover { background: #f0f0f0; color: #000; }
+
+        header { margin-bottom: 30px; margin-top: 10px; }
+        h1 { color: var(--dark-border); text-align: center; margin-bottom: 5px; }
 
         .question-block {
             background: #fff;
@@ -59,29 +78,26 @@
             min-height: 80vh;
         }
 
-        /* NUEVO: Contenedor Wrapper para el PDF 
-           Este div centra el contenido específicamente para la "foto" del PDF
-        */
+        /* Wrapper para centrar PDF */
         #pdf-centering-wrapper {
             width: 100%;
             display: flex;
-            justify-content: center; /* Centrado Horizontal */
-            align-items: center;     /* Centrado Vertical (opcional) */
+            justify-content: center;
+            align-items: center;
             background: #fff;
-            padding: 20px;           /* Espacio para que no toque bordes */
+            padding: 20px;
         }
 
-        /* LA TARJETA EN SÍ */
+        /* TARJETA DE REPORTE */
         .report-card {
             background: #fff;
             width: 100%;
-            max-width: 650px; /* Ancho fijo de la tarjeta */
+            max-width: 650px;
             padding: 40px;
             border: 12px solid var(--dark-border);
             box-sizing: border-box;
             text-align: center;
             box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-            /* Importante para PDF: evita cortes extraños */
             page-break-inside: avoid; 
         }
 
@@ -134,6 +150,8 @@
 <body>
 
 <div class="container" id="quiz-ui">
+    <button class="btn-fs" onclick="toggleFullScreen()" title="Pantalla Completa">⛶ Pantalla Completa</button>
+
     <header>
         <h1>Evaluación Diagnóstica</h1>
         <p style="text-align:center; color:#666;">Sistemas Digitales I</p>
@@ -247,7 +265,17 @@
     const divMa = document.getElementById('p-match');
     db.ma.forEach((i,x) => divMa.innerHTML += `<div class="question-block" id="qma${x}"><span class="q-title">${x+36}. ${i.q}</span><select id="sel${x}" style="width:100%; padding:5px;"><option value="">--</option>${i.o.map(t=>`<option value="${t}">${t}</option>`).join('')}</select><div id="fbma${x}" class="feedback-text"></div></div>`);
 
-    // --- CALIFICAR ---
+    // --- FUNCIONES ---
+    function toggleFullScreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen();
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+    }
+
     function gradeQuiz() {
         let p1=0, p2=0, p3=0;
         
@@ -291,21 +319,15 @@
         window.scrollTo(0,0);
     }
 
-    // --- GENERAR PDF CENTRADO ---
     function generatePDF() {
-        // Seleccionamos el WRAPPER que contiene la tarjeta centrada
         const element = document.getElementById('pdf-centering-wrapper');
-        
         const opt = {
-            margin:       0.5, // Un poco de margen general
+            margin:       0.5,
             filename:     'Reporte_SistemasDigitales.pdf',
             image:        { type: 'jpeg', quality: 0.98 },
             html2canvas:  { scale: 2, useCORS: true },
             jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
         };
-
-        // Al imprimir el wrapper (que es width:100% y flex center), 
-        // html2pdf renderizará la tarjeta justo en el medio del documento.
         html2pdf().set(opt).from(element).save();
     }
 </script>
