@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación: Sistemas Digitales I</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Merriweather:wght@700&display=swap');
+
+        :root {
+            --dark-border: #1a2c4e;
+            --title-blue: #3498db;
+            --badge-red: #e74c3c;
+            --badge-green: #27ae60;
+            --text-dark: #2c3e50;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 { color: var(--dark-border); text-align: center; }
+
+        .question-block {
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+        }
+        .q-title { font-weight: bold; display: block; margin-bottom: 10px; }
+        label { display: block; margin: 5px 0; cursor: pointer; }
+        
+        .correct { background: rgba(39, 174, 96, 0.1); border-left: 4px solid var(--badge-green); }
+        .incorrect { background: rgba(231, 76, 60, 0.1); border-left: 4px solid var(--badge-red); }
+        .feedback-text { font-weight: bold; margin-top: 5px; font-size: 0.9em; display: none; }
+        .show-fb { display: block; }
+
+        /* --- PANTALLA DE RESULTADOS --- */
+        #result-screen {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            min-height: 80vh;
+        }
+
+        /* NUEVO: Contenedor Wrapper para el PDF 
+           Este div centra el contenido específicamente para la "foto" del PDF
+        */
+        #pdf-centering-wrapper {
+            width: 100%;
+            display: flex;
+            justify-content: center; /* Centrado Horizontal */
+            align-items: center;     /* Centrado Vertical (opcional) */
+            background: #fff;
+            padding: 20px;           /* Espacio para que no toque bordes */
+        }
+
+        /* LA TARJETA EN SÍ */
+        .report-card {
+            background: #fff;
+            width: 100%;
+            max-width: 650px; /* Ancho fijo de la tarjeta */
+            padding: 40px;
+            border: 12px solid var(--dark-border);
+            box-sizing: border-box;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            /* Importante para PDF: evita cortes extraños */
+            page-break-inside: avoid; 
+        }
+
+        .rc-header {
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            color: #777;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .rc-title {
+            font-family: 'Merriweather', serif;
+            color: var(--title-blue);
+            font-size: 2.2rem;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .rc-subtitle { color: #555; font-size: 1rem; margin-top: 5px; margin-bottom: 20px; }
+        .rc-score { font-size: 5rem; font-weight: 800; color: var(--text-dark); margin: 10px 0; line-height: 1; }
+
+        .rc-badge {
+            display: inline-block;
+            padding: 8px 40px;
+            border-radius: 50px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+        }
+
+        .rc-details { width: 100%; border-top: 1px solid #eee; margin-top: 20px; padding-top: 20px; }
+        .rc-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f9f9f9; color: #555; font-size: 1rem; }
+        .rc-row strong { color: #000; }
+        .rc-footer { margin-top: 30px; font-size: 0.8rem; color: #999; border-top: 1px solid #eee; padding-top: 15px; }
+
+        /* BOTONES */
+        .btn { padding: 12px 30px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.3s; }
+        .btn-primary { background-color: var(--dark-border); color: white; }
+        .btn-primary:hover { background-color: #34495e; }
+        .btn-download { background-color: var(--badge-red); color: white; margin-top: 20px; }
+        .btn-download:hover { background-color: #c0392b; }
+
+    </style>
+</head>
+<body>
+
+<div class="container" id="quiz-ui">
+    <header>
+        <h1>Evaluación Diagnóstica</h1>
+        <p style="text-align:center; color:#666;">Sistemas Digitales I</p>
+    </header>
+    
+    <div id="quiz-questions">
+        <h3 style="background:#eee; padding:10px; border-radius:5px;">I. Selección Múltiple</h3>
+        <div id="p-multi"></div>
+        <h3 style="background:#eee; padding:10px; border-radius:5px;">II. Falso o Verdadero</h3>
+        <div id="p-tf"></div>
+        <h3 style="background:#eee; padding:10px; border-radius:5px;">III. Emparejamiento</h3>
+        <div id="p-match"></div>
+    </div>
+
+    <div style="text-align:center; margin-top:30px;">
+        <button class="btn btn-primary" onclick="gradeQuiz()">Calificar Evaluación</button>
+    </div>
+</div>
+
+<div id="result-screen">
+    
+    <div id="pdf-centering-wrapper">
+        <div class="report-card">
+            <div class="rc-header">Reporte de Evaluación</div>
+            
+            <h2 class="rc-title">Sistemas Digitales I</h2>
+            <div class="rc-subtitle">Calificación Final:</div>
+            
+            <div class="rc-score" id="display-score">0/100</div>
+            
+            <div id="display-badge" class="rc-badge" style="background-color: #e74c3c;">REPROBADO</div>
+
+            <div class="rc-details">
+                <div class="rc-row">
+                    <span>Selección Múltiple:</span>
+                    <span id="score-part1">0/20</span>
+                </div>
+                <div class="rc-row">
+                    <span>Falso / Verdadero:</span>
+                    <span id="score-part2">0/15</span>
+                </div>
+                <div class="rc-row">
+                    <span>Emparejamiento:</span>
+                    <span id="score-part3">0/15</span>
+                </div>
+                <div class="rc-row" style="border-bottom:none; margin-top:10px; font-size:1.1rem;">
+                    <strong>Aciertos Totales:</strong>
+                    <strong id="score-total-hits">0/50</strong>
+                </div>
+            </div>
+
+            <div class="rc-footer">
+                Generado el: <span id="timestamp"></span><br>
+                Evaluación Diagnóstica
+            </div>
+        </div>
+    </div>
+    <button class="btn btn-download" onclick="generatePDF()">Descargar Reporte PDF</button>
+    <br>
+    <a href="javascript:location.reload()" style="color:#777; text-decoration:none;">Volver a intentar</a>
+</div>
+
+<script>
+    // --- DATOS ---
+    const db = {
+        m: [
+            {q:"Base hexadecimal", o:["2","8","10","16"], a:3}, {q:"1010 binario a decimal", o:["5","10","12","8"], a:1},
+            {q:"Salida ALTA solo si todas altas", o:["OR","NAND","AND","XOR"], a:2}, {q:"1 + 1 en binario", o:["10","1","2","0"], a:0},
+            {q:"Complemento a 2 de 0101", o:["1010","1011","0101","1111"], a:1}, {q:"Código cambia 1 bit", o:["BCD","ASCII","Gray","Exceso-3"], a:2},
+            {q:"Simplificar A + A·B", o:["A","B","A+B","1"], a:0}, {q:"Un Byte tiene", o:["4 bits","8 bits","16 bits","2 nibbles"], a:1},
+            {q:"Compuerta Universal", o:["AND","XOR","NAND","NOT"], a:2}, {q:"K-Map grupo 4 elimina", o:["1 var","2 vars","3 vars","4 vars"], a:1},
+            {q:"DeMorgan (AB)'", o:["A'B'","A'+B'","A+B","AB"], a:1}, {q:"N entradas 2^N salidas", o:["Mux","Codif","Decodif","Sumador"], a:2},
+            {q:"Hex de 1111", o:["E","F","15","A"], a:1}, {q:"Tecnología bipolar", o:["CMOS","TTL","ECL","NMOS"], a:1},
+            {q:"Flip-Flop es", o:["Combinacional","Secuencial","Analógico","Pasivo"], a:1}, {q:"Entradas NOT", o:["1","2","0","N"], a:0},
+            {q:"LSB significa", o:["Large Scale","Least Sig","Left Side","Low Speed"], a:1}, {q:"Bits BCD", o:["2","3","4","8"], a:2},
+            {q:"XOR entradas iguales", o:["1","0","Hi-Z","X"], a:1}, {q:"Multiplexor es", o:["Selector","Distribuidor","Contador","Memoria"], a:0}
+        ],
+        tf: [
+            {q:"Digital < ruido que Analógico", a:"V"}, {q:"18 válido en Octal", a:"F"}, {q:"Tabla de verdad muestra todo", a:"V"},
+            {q:"NOR = OR + NOT", a:"V"}, {q:"Lógica positiva alto = 0", a:"F"}, {q:"K-Map fácil > 6 variables", a:"F"},
+            {q:"Don't Care simplifica", a:"V"}, {q:"Half Adder tiene Carry In", a:"F"}, {q:"FF Tipo D guarda en reloj", a:"V"},
+            {q:"Boole para reales", a:"F"}, {q:"SOP usa NAND-NAND", a:"V"}, {q:"ASCII es 7 bits", a:"V"},
+            {q:"XOR no conmutativa", a:"F"}, {q:"Codif prioridad mayor peso", a:"V"}, {q:"Combinacional tiene memoria", a:"F"}
+        ],
+        ma: [
+            {q:"Nibble", o:["4 bits","Reloj","MSB","Fan-out","Paridad"], a:"4 bits"},
+            {q:"Clock", o:["4 bits","Reloj","MSB","Fan-out","Paridad"], a:"Reloj"},
+            {q:"MSB", o:["4 bits","Reloj","MSB","Fan-out","Paridad"], a:"MSB"},
+            {q:"Fan-out", o:["4 bits","Reloj","MSB","Fan-out","Paridad"], a:"Fan-out"},
+            {q:"Paridad", o:["4 bits","Reloj","MSB","Fan-out","Paridad"], a:"Paridad"},
+            {q:"Inversor", o:["NOT","Suma","Memoria","Demux","Buffer"], a:"NOT"},
+            {q:"Full Adder", o:["NOT","Suma","Memoria","Demux","Buffer"], a:"Suma"},
+            {q:"Latch", o:["NOT","Suma","Memoria","Demux","Buffer"], a:"Memoria"},
+            {q:"Demux", o:["NOT","Suma","Memoria","Demux","Buffer"], a:"Demux"},
+            {q:"Buffer", o:["NOT","Suma","Memoria","Demux","Buffer"], a:"Buffer"},
+            {q:"A · 1 = A", o:["Identidad","Conmutativa","Complemento","Asociativa","Absorción"], a:"Identidad"},
+            {q:"A + B = B + A", o:["Identidad","Conmutativa","Complemento","Asociativa","Absorción"], a:"Conmutativa"},
+            {q:"A · A' = 0", o:["Identidad","Conmutativa","Complemento","Asociativa","Absorción"], a:"Complemento"},
+            {q:"A+(B+C)=(A+B)+C", o:["Identidad","Conmutativa","Complemento","Asociativa","Absorción"], a:"Asociativa"},
+            {q:"A(A+B)=A", o:["Identidad","Conmutativa","Complemento","Asociativa","Absorción"], a:"Absorción"}
+        ]
+    };
+
+    // --- RENDER ---
+    const divM = document.getElementById('p-multi');
+    db.m.forEach((i,x) => divM.innerHTML += `<div class="question-block" id="qm${x}"><span class="q-title">${x+1}. ${i.q}</span>${i.o.map((t,k)=>`<label><input type="radio" name="m${x}" value="${k}"> ${t}</label>`).join('')}<div id="fbm${x}" class="feedback-text"></div></div>`);
+
+    const divTF = document.getElementById('p-tf');
+    db.tf.forEach((i,x) => divTF.innerHTML += `<div class="question-block" id="qtf${x}"><span class="q-title">${x+21}. ${i.q}</span><label><input type="radio" name="tf${x}" value="V"> Verdadero</label><label><input type="radio" name="tf${x}" value="F"> Falso</label><div id="fbtf${x}" class="feedback-text"></div></div>`);
+
+    const divMa = document.getElementById('p-match');
+    db.ma.forEach((i,x) => divMa.innerHTML += `<div class="question-block" id="qma${x}"><span class="q-title">${x+36}. ${i.q}</span><select id="sel${x}" style="width:100%; padding:5px;"><option value="">--</option>${i.o.map(t=>`<option value="${t}">${t}</option>`).join('')}</select><div id="fbma${x}" class="feedback-text"></div></div>`);
+
+    // --- CALIFICAR ---
+    function gradeQuiz() {
+        let p1=0, p2=0, p3=0;
+        
+        db.m.forEach((i,x)=>{
+            const el=document.querySelector(`input[name="m${x}"]:checked`);
+            const fb=document.getElementById(`fbm${x}`), card=document.getElementById(`qm${x}`);
+            if(el && parseInt(el.value)===i.a){ p1++; card.classList.add('correct'); fb.innerText="Correcto"; fb.classList.add('show-fb');}
+            else{ card.classList.add('incorrect'); fb.innerText=`Respuesta: ${i.o[i.a]}`; fb.classList.add('show-fb');}
+        });
+
+        db.tf.forEach((i,x)=>{
+            const el=document.querySelector(`input[name="tf${x}"]:checked`);
+            const fb=document.getElementById(`fbtf${x}`), card=document.getElementById(`qtf${x}`);
+            if(el && el.value===i.a){ p2++; card.classList.add('correct'); fb.innerText="Correcto"; fb.classList.add('show-fb');}
+            else{ card.classList.add('incorrect'); fb.innerText=`Era: ${i.a}`; fb.classList.add('show-fb');}
+        });
+
+        db.ma.forEach((i,x)=>{
+            const el=document.getElementById(`sel${x}`);
+            const fb=document.getElementById(`fbma${x}`), card=document.getElementById(`qma${x}`);
+            if(el.value===i.a){ p3++; card.classList.add('correct'); fb.innerText="Correcto"; fb.classList.add('show-fb');}
+            else{ card.classList.add('incorrect'); fb.innerText=`Era: ${i.a}`; fb.classList.add('show-fb');}
+        });
+
+        const score = (p1+p2+p3)*2;
+        
+        // Llenar tarjeta
+        document.getElementById('display-score').innerText = score + "/100";
+        document.getElementById('score-part1').innerText = p1 + "/20";
+        document.getElementById('score-part2').innerText = p2 + "/15";
+        document.getElementById('score-part3').innerText = p3 + "/15";
+        document.getElementById('score-total-hits').innerText = (p1+p2+p3) + "/50";
+        document.getElementById('timestamp').innerText = new Date().toLocaleString();
+
+        const badge = document.getElementById('display-badge');
+        if(score >= 51) { badge.innerText="APROBADO"; badge.style.backgroundColor="#27ae60"; }
+        else { badge.innerText="REPROBADO"; badge.style.backgroundColor="#e74c3c"; }
+
+        document.getElementById('quiz-ui').style.display='none';
+        document.getElementById('result-screen').style.display='flex';
+        window.scrollTo(0,0);
+    }
+
+    // --- GENERAR PDF CENTRADO ---
+    function generatePDF() {
+        // Seleccionamos el WRAPPER que contiene la tarjeta centrada
+        const element = document.getElementById('pdf-centering-wrapper');
+        
+        const opt = {
+            margin:       0.5, // Un poco de margen general
+            filename:     'Reporte_SistemasDigitales.pdf',
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2, useCORS: true },
+            jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+        };
+
+        // Al imprimir el wrapper (que es width:100% y flex center), 
+        // html2pdf renderizará la tarjeta justo en el medio del documento.
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+
+</body>
+</html>
